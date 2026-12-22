@@ -155,10 +155,11 @@ class VoiceCoach {
   /** Programa una locución tras el margen indicado para no pisar los efectos de sonido. */
   speak(text: string, delayMs = SFX_VOICE_DELAY_MS): void {
     this.cancel();
-    if (sfx.muted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (sfx.muted || typeof window === 'undefined') return;
     this.timer = window.setTimeout(() => {
       this.timer = null;
-      if (sfx.muted || !('speechSynthesis' in window)) return;
+      if (sfx.muted || sfx.remoteVoice?.(text)) return;
+      if (!('speechSynthesis' in window)) return;
       try {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);

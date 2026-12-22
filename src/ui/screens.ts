@@ -42,6 +42,8 @@ type ScreenId =
   | 'progress'
   | 'tourney'
   | 'online'
+  | 'tv'
+  | 'phone'
   | 'trainSummary'
   | 'challenges'
   | 'challengeEnd'

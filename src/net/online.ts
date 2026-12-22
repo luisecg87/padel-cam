@@ -142,7 +142,7 @@ export function decodePose(raw: unknown): LivePose | null {
  * PeerJS se carga con import() dinámico: solo lo descarga quien entra al
  * online, no todo el que abre el juego.
  */
-async function makePeer(id?: string): Promise<Peer> {
+export async function makePeer(id?: string): Promise<Peer> {
   const { Peer: PeerCtor } = await import('peerjs');
   // ?peer=host:puerto permite usar un servidor de señalización propio (tests/producción)
   const param = new URLSearchParams(location.search).get('peer');

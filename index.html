@@ -244,6 +244,7 @@
           <button class="big secondary mode-tile" id="btnTournament"><span class="tile-k">ELIMINATORIA</span><b>Torneo</b><small>Ronda a ronda hasta el título</small></button>
           <button class="big secondary mode-tile" id="btnOnline"><span class="tile-k">1 VS 1</span><b>Online</b><small>Invita a un amigo con un enlace</small></button>
         </div>
+        <button class="big secondary progress-row" id="btnTv"><span class="pr-text"><span class="tile-k">EN GRANDE</span><b>Jugar en la tele</b><small>El móvil hace de cámara</small></span><span class="cta-arrow">→</span></button>
         <button class="big secondary progress-row" id="btnProgress"><span class="pr-text"><span class="tile-k">HISTORIAL</span><b>Mi progresión</b></span><span class="cta-arrow">→</span></button>
       </section>
 
@@ -388,6 +389,45 @@
         <button class="big secondary" id="btnTrainAgain">Repetir misma sesión</button>
         <button class="link" id="btnTrainMenu">Volver al menú</button>
       </div>
+    </div>
+
+    <!-- Modo TV · lado tele: QR para enlazar el móvil (se lee a 3 m) -->
+    <div class="screen" id="tv">
+      <div class="tv-grid">
+        <canvas id="tvQr" width="10" height="10" role="img" aria-label="Código QR para usar el móvil como cámara"></canvas>
+        <div class="tv-steps">
+          <h2>Tu móvil es la cámara</h2>
+          <ol>
+            <li>Escanea el código con el móvil</li>
+            <li>Toca <b>Activar cámara</b> y elige modo</li>
+            <li>Déjalo de pie junto a la tele, mirándote</li>
+          </ol>
+          <div id="tvStatus" class="calib-status">Preparando…</div>
+          <p class="calib-privacy">Las imágenes no salen del móvil: a la tele solo llegan los puntos de tu cuerpo.</p>
+          <button class="link" id="btnTvBack">Volver al menú</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modo TV · lado móvil: cámara y mando -->
+    <div class="screen" id="phone">
+      <p class="ts-kicker">MODO TV</p>
+      <h2>Este móvil es la cámara</h2>
+      <canvas id="phonePreview" width="360" height="270" hidden></canvas>
+      <div id="phoneStatus" class="calib-status">Listo para empezar</div>
+      <button class="big primary" id="btnPhoneStart">Activar cámara</button>
+      <div id="phonePad" hidden>
+        <p class="hint">Elige aquí y deja el móvil de pie junto a la tele, a la altura del pecho.</p>
+        <div class="phone-pad">
+          <button class="big primary" data-tv="match">Partido</button>
+          <button class="big primary" data-tv="training">Entrenar</button>
+          <button class="big secondary" data-tv="practice">Práctica</button>
+          <button class="big secondary" data-tv="express">Calentar</button>
+          <button class="big secondary" data-tv="again">Repetir</button>
+          <button class="big secondary" data-tv="menu">Parar</button>
+        </div>
+      </div>
+      <p class="calib-privacy">La imagen se analiza en este móvil y no se envía. A la tele solo llegan los puntos de tu cuerpo.</p>
     </div>
 
     <!-- Partida online 1v1 -->

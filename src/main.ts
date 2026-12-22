@@ -38,6 +38,8 @@ import {
 } from './net/online';
 import type { PeerInfo } from './net/online';
 import { GuestMatchView } from './net/guest';
+import { TV_PARAM, TvReceiver, phoneUrl } from './net/tv';
+import type { TvCommand } from './net/tv';
 import { CameraTrainingView } from './training/view';
 import type { TrainingSummary } from './training/session';
 import type { DrillType, ShotType } from './types';
@@ -872,6 +874,101 @@ ui.onWelcomeDone = () => {
   else void startPractice();
 };
 
+// ---- Modo TV: esta pantalla juega, el móvil hace de cámara y de mando ----
+
+let tv: TvReceiver | null = null;
+let tvLast: TvCommand = 'match';
+
+const tvStatus = (text: string, state: '' | 'ok' | 'err' = ''): void => {
+  const el = document.querySelector<HTMLElement>('#tvStatus')!;
+  el.textContent = text;
+  el.className = `calib-status ${state}`;
+};
+
+function showTv(): void {
+  stopIdle();
+  ui.show('tv');
+  // Pantalla completa si la tele lo permite (necesita el clic que nos trajo aquí)
+  void document.documentElement.requestFullscreen?.().catch(() => {});
+  if (tv) return; // ya enlazada: se reutiliza el mismo código
+  tvStatus('Preparando…');
+  const link = new TvReceiver(document.createElement('video'));
+  tv = link;
+  link.onPhone = (ok) => {
+    tvStatus(ok ? 'Móvil conectado: elige modo en él' : `Móvil desconectado · código ${link.code}`, ok ? 'ok' : 'err');
+    if (!ok) return;
+    track('tv_movil_conectado');
+    if (tracker !== link.tracker) {
+      tracker?.stop();
+      tracker = link.tracker;
+    }
+    ui.settings.control = 'camera';
+  };
+  link.onCommand = (c) => void runTvCommand(c);
+  sfx.remoteVoice = (text) => link.say(text);
+  void link.open(
+    () => {
+      void drawQr(phoneUrl(link.code));
+      tvStatus('Esperando al móvil…');
+    },
+    (e) => {
+      tvStatus(e, 'err');
+      if (tv === link && !link.connected) closeTv();
+    },
+  );
+}
+
+function closeTv(): void {
+  tv?.close();
+  if (tracker === tv?.tracker) tracker = null;
+  tv = null;
+  sfx.remoteVoice = null;
+}
+
+async function drawQr(text: string): Promise<void> {
+  const qrcode = (await import('qrcode-generator')).default;
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  const n = qr.getModuleCount();
+  const quiet = 3;
+  const px = 8;
+  const cv = document.querySelector<HTMLCanvasElement>('#tvQr')!;
+  cv.width = cv.height = (n + quiet * 2) * px;
+  const ctx = cv.getContext('2d')!;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#000';
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * px, (r + quiet) * px, px, px);
+  }
+}
+
+/** Orden del móvil: corta lo que hubiera en marcha y arranca el modo pedido. */
+async function runTvCommand(c: TvCommand): Promise<void> {
+  // Una calibración a medias se resuelve como cancelada; se le deja terminar
+  // antes de empezar otra cosa para que no nos devuelva al menú después.
+  ui.onCalibCancel?.();
+  await new Promise((r) => setTimeout(r, 0));
+  backToMenu();
+  if (c === 'menu') {
+    showTv();
+    return;
+  }
+  const mode = c === 'again' ? tvLast : c;
+  tvLast = mode;
+  if (mode === 'match') await startMatch();
+  else if (mode === 'practice') await startPractice();
+  else await startTraining(mode === 'express');
+}
+
+document.querySelector('#btnTv')!.addEventListener('click', showTv);
+document.querySelector('#btnTvBack')!.addEventListener('click', () => {
+  closeTv();
+  if (document.fullscreenElement) void document.exitFullscreen();
+  backToMenu();
+});
+
 // Enlaces compartidos: ?sala=CÓDIGO (invitación a un partido online) y
 // ?reto=… (reto de un amigo en un desafío). Se leen una vez y se quitan de
 // la barra de direcciones para que recargar no los repita.
@@ -886,7 +983,11 @@ if (startParams.has(INVITE_PARAM) || startParams.has(DUEL_PARAM)) {
 // Tope de accesos gratuitos (mientras se define el cobro): se resuelve antes
 // de soltar al jugador en cualquier pantalla. Sin backend configurado no
 // bloquea a nadie (ver src/access/gate.ts).
-checkAccess().then((access) => {
+const phoneCode = parseCode(startParams.get(TV_PARAM));
+if (phoneCode) {
+  // Este dispositivo es la cámara de una tele: ni juega ni gasta un cupo
+  void import('./tv/phone').then((m) => m.runPhoneCamera(phoneCode, video));
+} else void checkAccess().then((access) => {
   if (!access.granted) {
     ui.showFull(access.cap ?? 50);
     return;
@@ -896,6 +997,8 @@ checkAccess().then((access) => {
     // Quien llega invitado va directo a unirse: la bienvenida puede esperar
     track('invitacion_abierta');
     ui.showOnlineJoin(inviteCode);
+  } else if (startParams.has('tv')) {
+    showTv(); // enlace directo para el navegador de la tele
   } else if (duel) {
     track('reto_abierto', { desafio: duel.def.id });
     showChallenges();

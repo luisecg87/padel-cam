@@ -200,11 +200,14 @@ export class CameraTrainingView {
   // Rect de pantalla que ocupa el vídeo (para mapear coords normalizadas)
   private videoRect = { x: 0, y: 0, w: 1, h: 1 };
   private computeVideoRect(W: number, H: number): { x: number; y: number; w: number; h: number } {
-    const video = this.opts.tracker.video;
-    if (video.videoWidth === 0) return { x: 0, y: 0, w: W, h: H };
-    const scale = Math.max(W / video.videoWidth, H / video.videoHeight);
-    const dw = video.videoWidth * scale;
-    const dh = video.videoHeight * scale;
+    const { video, aspect } = this.opts.tracker;
+    if (!aspect) return { x: 0, y: 0, w: W, h: H };
+    // Con vídeo local se rellena la pantalla (cover). En modo TV no hay imagen
+    // que rellenar: se encaja entera (contain) para que un móvil en vertical
+    // no deje pies y cabeza fuera de la tele.
+    const fit = video.videoWidth > 0 ? Math.max : Math.min;
+    const dw = fit(W, H / aspect);
+    const dh = dw * aspect;
     return { x: (W - dw) / 2, y: (H - dh) / 2, w: dw, h: dh };
   }
 

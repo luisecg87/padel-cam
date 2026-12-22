@@ -94,6 +94,11 @@ export class PoseTracker {
     this.wakeLock = null;
   }
 
+  /** Alto / ancho de la imagen (0 = aún desconocido). El móvil-cámara lo recibe por red. */
+  get aspect(): number {
+    return this.video.videoWidth > 0 ? this.video.videoHeight / this.video.videoWidth : 0;
+  }
+
   async start(): Promise<void> {
     if (this.running) return;
     this.error = null;
@@ -225,8 +230,15 @@ export function drawPreview(
   frame: PoseFrame | null,
 ): void {
   const ctx = canvas.getContext('2d');
-  if (!ctx || video.readyState < 2) return;
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  if (!ctx) return;
+  if (video.readyState >= 2) {
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  } else {
+    // Sin imagen (modo TV: del móvil solo llegan los puntos): esqueleto sobre fondo
+    ctx.fillStyle = '#0D1322';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (frame) drawBones(ctx, canvas, frame);
+  }
   if (!frame) return;
   ctx.fillStyle = '#2ecc71';
   const dots = [LM.NOSE, LM.L_SHOULDER, LM.R_SHOULDER, LM.L_WRIST, LM.R_WRIST, LM.L_HIP, LM.R_HIP];
@@ -236,5 +248,19 @@ export function drawPreview(
     ctx.beginPath();
     ctx.arc(p.x * canvas.width, p.y * canvas.height, i === LM.L_WRIST || i === LM.R_WRIST ? 5 : 3, 0, Math.PI * 2);
     ctx.fill();
+  }
+}
+
+function drawBones(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, frame: PoseFrame): void {
+  ctx.strokeStyle = 'rgba(0, 245, 212, 0.7)';
+  ctx.lineWidth = 3;
+  for (const [a, b] of SKELETON) {
+    const pa = frame.lm[a];
+    const pb = frame.lm[b];
+    if ((pa.visibility ?? 0) < 0.4 || (pb.visibility ?? 0) < 0.4) continue;
+    ctx.beginPath();
+    ctx.moveTo(pa.x * canvas.width, pa.y * canvas.height);
+    ctx.lineTo(pb.x * canvas.width, pb.y * canvas.height);
+    ctx.stroke();
   }
 }

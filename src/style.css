@@ -1171,3 +1171,23 @@ button.big[hidden] { display: none; }
   #scoreGames { padding: 9px 12px; }
   #scorePoints { padding: 9px 12px; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* ---------- Modo TV ---------- */
+.progress-row small { font-size: .8rem; color: var(--mute); font-weight: 400; }
+#tv > .tv-grid {
+  max-width: 1180px; margin: auto;
+  display: grid; grid-template-columns: minmax(220px, 40vh) 1fr; gap: clamp(24px, 5vw, 72px); align-items: center;
+}
+#tvQr { width: 100%; aspect-ratio: 1; border-radius: 20px; background: #fff; image-rendering: pixelated; }
+.tv-steps { display: flex; flex-direction: column; gap: clamp(12px, 2.4vh, 24px); }
+.tv-steps h2 { font-size: clamp(1.8rem, 4vw, 3.4rem); text-wrap: balance; }
+.tv-steps ol { padding-left: 1.3em; font-size: clamp(1.05rem, 2vw, 1.7rem); line-height: 1.5; }
+.tv-steps li::marker { color: var(--lime); font-weight: 700; }
+#phone { text-align: center; gap: 16px; }
+#phonePreview { width: auto; max-width: 100%; max-height: 34vh; margin: 0 auto; border-radius: 16px; border: 1px solid var(--line-2); transform: scaleX(-1); }
+#phonePreview[hidden], #phonePad[hidden], #btnPhoneStart[hidden] { display: none; }
+.phone-pad { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+@media (max-width: 700px) {
+  #tv > .tv-grid { grid-template-columns: 1fr; }
+  #tvQr { max-width: 260px; margin: 0 auto; }
+}

@@ -57,6 +57,19 @@ versión. Qué manda en cada pieza tras la fusión:
 - **Regla nueva**: antes de trabajar, `git fetch` y comprobar que el `master`
   local no ha divergido del remoto. Nunca forzar `master`.
 
+### Modo TV: el móvil hace de cámara (diciembre 2026, rama `feature/modo-tv`)
+
+- La tele abre el juego (menú → "Jugar en la tele", o `?tv`) y muestra un QR.
+  El móvil abre `?camara=CÓDIGO`: analiza su cámara, envía SOLO los 13 puntos
+  de `LM` y sirve de mando (partido, entrenar, práctica, calentar…).
+- `src/net/tv.ts`: protocolo, `RemotePoseTracker` (el juego lo usa como si
+  fuera `PoseTracker`), reconexión automática. `src/tv/phone.ts`: pantalla del
+  móvil. La voz sale por el móvil (`sfx.remoteVoice`): muchas teles no tienen.
+- El móvil-cámara no pasa por el tope de accesos: no gasta cupo.
+- Probado con dos navegadores y `?fakepose` (15 de 15 golpes recibidos). SIN
+  PROBAR: móvil y tele reales, retardo por wifi, navegadores de Samsung/LG. El
+  build es es2022: los motores anteriores a Chromium ~94 no lo arrancan.
+
 ### Vista en primera persona (noviembre 2026, por petición del propietario)
 - `Renderer.view` (`'first' | 'third'`, contrato en `GameRenderer.ts`). La
   elige el jugador en el menú ("Vista", guardada en el perfil; por defecto

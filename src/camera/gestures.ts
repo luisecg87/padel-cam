@@ -136,8 +136,7 @@ export class CameraControl implements ControlAdapter {
       this.pose = null;
       return;
     }
-    const video = this.tracker.video;
-    const aspect = video.videoWidth > 0 ? video.videoHeight / video.videoWidth : 0.75;
+    const aspect = this.tracker.aspect || 0.75;
     const lm = frame.lm;
     const right = readArm(frame, LM.R_SHOULDER, LM.R_ELBOW, LM.R_WRIST, bw, aspect);
     const left = readArm(frame, LM.L_SHOULDER, LM.L_ELBOW, LM.L_WRIST, bw, aspect);

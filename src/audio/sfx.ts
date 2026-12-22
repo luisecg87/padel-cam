@@ -19,6 +19,8 @@ class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private lastSpoken = '';
+  /** Altavoz remoto (modo TV: habla el móvil). Devuelve false si no está disponible. */
+  remoteVoice: ((text: string) => boolean) | null = null;
   muted = false;
 
   constructor() {
@@ -106,9 +108,10 @@ class Sfx {
    * el mismo mute que los efectos de sonido.
    */
   speak(text: string): void {
-    if (this.muted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    if (text === this.lastSpoken) return;
+    if (this.muted || text === this.lastSpoken) return;
     this.lastSpoken = text;
+    if (this.remoteVoice?.(text)) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'es-ES';
