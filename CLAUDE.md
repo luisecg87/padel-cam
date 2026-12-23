@@ -13,8 +13,9 @@ producto y `README.md` el de usuario.
    intactos salvo petición explícita.
 2. **Nada de "frente falso"**: el jugador cercano se ve de espaldas de forma
    natural (la cámara está detrás). Legibilidad por silueta/pala/swing.
-3. **Canvas (`src/game/render.ts`) es el renderer por defecto**; Three.js es
-   experimental detrás de `?renderer=three` con carga perezosa — no invertir.
+3. **3D (`src/game/three/`) es el modo por defecto** desde dic 2026 (decisión
+   del propietario); el canvas (`src/game/render.ts`) es el modo ligero y el
+   respaldo automático. Los dos deben seguir funcionando.
 4. **Prueba visual antes de cerrar**: capturas 390×844 y 1280×800 + reporte
    honesto (qué se hizo, qué NO se tocó, build, hash de commit).
 5. **Todo en español**: comentarios, UI, informes.
@@ -38,7 +39,7 @@ hay en `master` ES producción: no hacer push a `master` de nada sin validar.
 ## Validación mínima antes de commit
 
 typecheck + build limpios → partido por teclado 30-60 s sin errores JS →
-práctica y desafíos arrancan → sin `?renderer=three` el chunk de three NO se
+práctica y desafíos arrancan → con `?renderer=canvas` el chunk de three NO se
 descarga → capturas de lo cambiado. Hook de depuración para Playwright:
 `window.__padel.getMode()` (no eliminarlo).
 

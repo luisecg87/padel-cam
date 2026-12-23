@@ -48,7 +48,7 @@ html, body {
 a { color: var(--cyan); }
 a:hover { color: var(--lime); }
 
-#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#game, #game3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #cam { display: none; }
 
 #camPreview {

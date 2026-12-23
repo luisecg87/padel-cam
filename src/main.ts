@@ -1,5 +1,5 @@
-import { Renderer } from './game/render';
-import type { GameRenderer } from './game/renderers/GameRenderer';
+import { SwitchRenderer, loadGraphics } from './game/renderers/switchRenderer';
+import type { GraphicsMode } from './game/renderers/switchRenderer';
 import { profilePalette } from './profile';
 import { MatchMode } from './game/match';
 import { PracticeMode } from './modes/practice';
@@ -63,19 +63,36 @@ const trainCanvas = document.querySelector<HTMLCanvasElement>('#trainCanvas')!;
 const video = document.querySelector<HTMLVideoElement>('#cam')!;
 const preview = document.querySelector<HTMLCanvasElement>('#camPreview')!;
 
-// Spike técnico: ?renderer=three activa el renderer WebGL/Three.js en vez
-// del canvas 2D. Ambos implementan el mismo contrato (GameRenderer), así
-// que el resto del juego no sabe (ni le importa) cuál está activo. Sin
-// query param, o con cualquier otro valor, se usa el canvas de siempre.
-// three.js se carga con import() dinámico SOLO cuando se pide ese
-// renderer, así el bundle inicial del canvas (el que recibe todo el
-// mundo por defecto) no crece ni un byte por el spike.
+// Gráficos: 3D por defecto (decisión del propietario, dic 2026) con el canvas
+// 2D como modo ligero y como red de seguridad. three.js se carga aparte, con
+// el menú ya en pantalla. ?renderer=canvas|three fuerza uno para esta visita y
+// ?calidad=alta|media|baja fija la calidad 3D (desactiva el ajuste automático).
 const startParams = new URLSearchParams(location.search);
-const renderer: GameRenderer =
-  startParams.get('renderer') === 'three'
-    ? new (await import('./game/renderers/threeRenderer')).ThreeRenderer(canvas)
-    : new Renderer(canvas);
+const renderer = new SwitchRenderer(canvas);
 ui.init();
+
+function markGraphics(m: GraphicsMode): void {
+  document.querySelectorAll<HTMLElement>('#gfxRow [data-gfx]').forEach((b) => b.classList.toggle('selected', b.dataset.gfx === m));
+}
+renderer.onModeChange = (m, reason) => {
+  markGraphics(m);
+  track('graficos_ligeros', { motivo: reason });
+};
+document.querySelectorAll<HTMLElement>('#gfxRow [data-gfx]').forEach((b) =>
+  b.addEventListener('click', () => {
+    const m = b.dataset.gfx as GraphicsMode;
+    markGraphics(m);
+    void renderer.setMode(m, { save: true });
+  }),
+);
+// El móvil que hace de cámara de una tele no dibuja pista: no carga el 3D
+if (!startParams.has(TV_PARAM)) {
+  const forced = startParams.get('renderer');
+  const gfx: GraphicsMode = forced === 'canvas' ? 'lite' : forced === 'three' ? '3d' : loadGraphics();
+  const q = startParams.get('calidad');
+  markGraphics(gfx);
+  void renderer.setMode(gfx, { quality: q === 'alta' || q === 'media' || q === 'baja' ? q : undefined });
+}
 
 let currentMode: MatchMode | PracticeMode | ChallengeMode | null = null;
 let currentTraining: CameraTrainingView | null = null;
@@ -751,6 +768,8 @@ async function startTraining(express = false, only?: ShotType): Promise<void> {
   const view = new CameraTrainingView({
     canvas: trainCanvas,
     tracker: t,
+    stage: () => renderer.trainer,
+    lefty: ui.profile.dominantHand === 'left',
     shots,
     label,
     express,

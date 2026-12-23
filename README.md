@@ -36,7 +36,7 @@ npm run build    # build de producción (carpeta dist/)
 npm run typecheck
 ```
 
-Stack: Vite + TypeScript vanilla + Canvas 2D + `@mediapipe/tasks-vision` + `peerjs` (online P2P). Sin backend propio: la señalización online usa la nube pública de PeerJS por defecto.
+Stack: Vite + TypeScript vanilla + three.js (3D) con Canvas 2D de respaldo + `@mediapipe/tasks-vision` + `peerjs` (online P2P). Sin backend propio: la señalización online usa la nube pública de PeerJS por defecto.
 
 Para probar el online en local: `npx peerjs --port 9000` (o un script con `PeerServer({ port: 9000, host: '127.0.0.1' })`) y abre dos pestañas con `?peer=127.0.0.1:9000`.
 

@@ -118,7 +118,23 @@ versión. Qué manda en cada pieza tras la fusión:
   "Guardar en la nube" falla y el tope de accesos (`src/access/gate.ts`)
   queda abierto. Hay que restaurarlo o crear otro y actualizar las claves.
 
-### Spike Three.js (experimental, NO es candidato a producción todavía)
+### Gráficos 3D y entrenador 3D (23 dic 2026)
+- Decisión del propietario: **3D por defecto**, y más "máquina de entrenar en
+  casa" que juego. Código en `src/game/three/` (carga perezosa, sin assets
+  externos: todo es geometría y texturas procedurales).
+- `SwitchRenderer` arranca en canvas 2D al instante y pasa a 3D al terminar de
+  cargar. Vuelve a 2D en marcha si no hay WebGL 2 o si va lento incluso en
+  calidad baja. Menú → "Gráficos: 3D / Ligeros" (se guarda por aparato).
+- Calidad automática alta → media → baja según los fps. `?calidad=alta` la
+  fija; `?renderer=canvas|three` fuerza el renderer para esa visita.
+- Entrenamiento: el jugador se ve como atleta 3D movido por sus articulaciones
+  y un ENTRENADOR en espejo hace el golpe pedido al ritmo de la bola. La
+  evaluación (`session.ts`, `metrics.ts`) no cambia.
+- Medido en Intel UHD 620 a 1280×800: ~40 fps en alta, ~60 en baja.
+- **Pendiente**: móviles y teles reales, y con cámara real (MediaPipe comparte
+  la GPU con el 3D; solo se ha probado con pose simulada).
+
+### Spike Three.js (superado por lo anterior; el archivo ya no se usa)
 - `src/game/renderers/threeRenderer.ts`, activable con `?renderer=three`,
   carga perezosa (import() dinámico — NO entra en el bundle por defecto:
   94 KB gzip canvas vs +130 KB del chunk three).
@@ -216,9 +232,9 @@ sienta mal (sensibilidad de detección, tiempos, legibilidad).
 2. **Cámara detrás del jugador = jugador de espaldas de verdad.** Prohibido el
    "frente falso" (revelar cara/pecho del jugador cercano). La legibilidad
    sale de silueta, hombros, brazos, pala y dirección del swing.
-3. **Canvas es el renderer por defecto.** Three.js vive detrás de
-   `?renderer=three` con carga perezosa. No invertir esto sin decisión
-   explícita del propietario.
+3. **3D por defecto, canvas 2D como modo ligero y respaldo** (decisión
+   explícita del propietario, dic 2026). Lo que se añada debe verse en los
+   dos, y three.js nunca entra en el bundle inicial.
 4. **Entregar con prueba visual**: capturas móvil (390×844) y escritorio
    (1280×800) antes de dar por cerrada una tarea visual, y reporte honesto
    (qué se hizo, qué NO se tocó, resultado del build, hash del commit).
@@ -242,10 +258,18 @@ src/
     shots.ts         classifySwing + computeShotVelocity + SHOT_PARAMS
     court.ts         Dimensiones de pista y cajas de saque
     scoring.ts       Marcador de pádel real
-    render.ts        Renderer canvas 2.5D (por defecto) — el más pulido
+    render.ts        Renderer canvas 2.5D (modo ligero y respaldo)
     renderers/
       GameRenderer.ts   Contrato común (draw/shake/burst/palettes)
-      threeRenderer.ts  Spike WebGL (experimental)
+      switchRenderer.ts 3D ↔ ligero en marcha, con respaldo automático
+      threeRenderer.ts  Spike antiguo, sin uso
+    three/
+      arena3d.ts     Renderer 3D: cámaras, bola, efectos, calidad automática
+      stadium.ts     Pista, cristales, red, grada y luces
+      athlete.ts     Atleta articulado (cinemática inversa) y pala
+      bodymesh.ts    Malla del cuerpo, pesos de huesos y ropa por zonas
+      swings.ts      Poses de cada golpe (armado, impacto, final)
+      trainer3d.ts   Entrenamiento: tu doble 3D y el entrenador
   camera/
     pose.ts          PoseTracker (MediaPipe, CDN en runtime) + wake lock
     swingDetector.ts WristSwingDetector: detección de golpe, compartida por todos
@@ -293,7 +317,8 @@ capturar pantalla. Patrón de regresión mínimo antes de cada commit:
 2. Partido real de 30-60 s por teclado sin errores JS y con marcador
    progresando.
 3. Práctica y Desafíos arrancan sin errores.
-4. Con `?renderer=three`: verificar que el chunk NO se carga sin el flag.
+4. Con `?renderer=canvas`: verificar que el chunk de three NO se descarga, y
+   que sin WebGL el juego sigue en 2D.
 5. Capturas móvil/escritorio de lo cambiado.
 
 **Limitación conocida del entorno cloud**: sin webcam (los flujos de cámara

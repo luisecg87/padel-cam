@@ -12,6 +12,7 @@ import { TrainingSession } from './session';
 import type { RepResult, TrainingSummary } from './session';
 import { SHOT_NAMES } from '../types';
 import type { ShotType } from '../types';
+import type { Trainer3D } from '../game/three/trainer3d';
 
 // CameraTrainingView: la cámara del jugador es la pantalla. Sobre ella se
 // dibujan el esqueleto (PoseOverlay), las guías visuales de armado a 3 metros,
@@ -48,6 +49,10 @@ const SHOCKWAVE_MS = 420;
 export interface TrainingOptions {
   canvas: HTMLCanvasElement;
   tracker: PoseTracker;
+  /** Escenario 3D (null = gráficos ligeros: se ve la imagen de la cámara). */
+  stage?: () => Trainer3D | null;
+  /** Pala en la mano izquierda. */
+  lefty?: boolean;
   /** Golpes de la sesión (uno fijo, o varios que rotan por repetición). */
   shots: ShotType[];
   /** Nombre de la sesión ("voleas", "golpes variados", …). */
@@ -166,12 +171,43 @@ export class CameraTrainingView {
     if (!inHitStop) {
       s.update(this.opts.tracker.latest, now);
     }
-    this.drawCamera(inHitStop);
+    const stage = this.opts.stage?.() ?? null;
+    this.stage = stage;
+    if (stage) this.drawStage(stage);
+    else this.drawCamera(inHitStop);
     this.drawPoseOverlay();
     this.drawPrepGuides(now);
     this.drawTargetZone(now, inHitStop);
     this.updateHud(now);
   }
+
+  private stage: Trainer3D | null = null;
+
+  /** Fondo 3D: pista, tu doble y el entrenador. Las guías 2D van encima. */
+  private drawStage(stage: Trainer3D): void {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    this.ctx.clearRect(0, 0, W, H);
+    this.videoRect = this.computeVideoRect(W, H);
+    const s = this.session;
+    // La bola de este frame la coloca drawIncomingBall; hasta entonces, la del
+    // anterior: un frame de diferencia no se aprecia.
+    stage.setBall(this.stageBall);
+    this.stageBall = null;
+    stage.draw({
+      frame: this.opts.tracker.latest,
+      px: (p) => this.px(p),
+      imageW: this.videoRect.w,
+      phase: s.phase,
+      shot: s.shot,
+      ringT: s.ringT,
+      posture: s.body ? worstPostureCue(s.body).level : null,
+      lefty: !!this.opts.lefty,
+    });
+    const l = stage.coachLabel;
+    if (l) this.drawLabel('ENTRENADOR', l.x, Math.max(l.y, 120), COLOR.volt, W < 700 ? 10 : 14);
+  }
+  private stageBall: { x: number; y: number; r: number; s: number } | null = null;
 
   /** La cámara en espejo ocupa toda la pantalla (cover). */
   private drawCamera(inHitStop: boolean): void {
@@ -206,8 +242,11 @@ export class CameraTrainingView {
     // que rellenar: se encaja entera (contain) para que un móvil en vertical
     // no deje pies y cabeza fuera de la tele.
     const fit = video.videoWidth > 0 ? Math.max : Math.min;
-    const dw = fit(W, H / aspect);
+    // En 3D se deja aire arriba: el rótulo de fase no debe tapar la cabeza
+    const room = this.stage && W > H ? 0.8 : 1;
+    const dw = room < 1 ? (H * room) / aspect : fit(W, H / aspect);
     const dh = dw * aspect;
+    if (room < 1) return { x: (W - dw) / 2, y: H - dh, w: dw, h: dh };
     return { x: (W - dw) / 2, y: (H - dh) / 2, w: dw, h: dh };
   }
 
@@ -230,10 +269,12 @@ export class CameraTrainingView {
       if (!p || (p.visibility ?? 0) < 0.4) return null;
       return this.px({ x: 1 - p.x, y: p.y });
     };
+    // En 3D el cuerpo ya se ve (y se tiñe según la postura): solo muñecas
+    const bones = this.stage ? [] : SKELETON;
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(6, 9, 17, 0.55)';
     ctx.lineWidth = 7;
-    for (const [a, b] of SKELETON) {
+    for (const [a, b] of bones) {
       const pa = pt(a);
       const pb = pt(b);
       if (!pa || !pb) continue;
@@ -250,7 +291,7 @@ export class CameraTrainingView {
     ctx.strokeStyle = lineColor;
     ctx.globalAlpha = postureLevel ? 0.9 : 1;
     ctx.lineWidth = 3.5;
-    for (const [a, b] of SKELETON) {
+    for (const [a, b] of bones) {
       const pa = pt(a);
       const pb = pt(b);
       if (!pa || !pb) continue;
@@ -261,7 +302,7 @@ export class CameraTrainingView {
     }
     ctx.globalAlpha = 1;
     ctx.fillStyle = postureLevel ? lineColor : COLOR.joint;
-    for (const i of [LM.L_SHOULDER, LM.R_SHOULDER, LM.L_ELBOW, LM.R_ELBOW, LM.L_HIP, LM.R_HIP, LM.L_KNEE, LM.R_KNEE]) {
+    for (const i of this.stage ? [] : [LM.L_SHOULDER, LM.R_SHOULDER, LM.L_ELBOW, LM.R_ELBOW, LM.L_HIP, LM.R_HIP, LM.L_KNEE, LM.R_KNEE]) {
       const p = pt(i);
       if (!p) continue;
       ctx.beginPath();
@@ -556,6 +597,10 @@ export class CameraTrainingView {
     };
     const b = persp(p);
     const ballR = Math.max(r * 0.58 * b.s, 4.5); // diminuta al fondo, grande al llegar
+    if (this.stage) {
+      this.stageBall = { x: b.x, y: b.y, r: ballR, s: b.s };
+      return;
+    }
 
     // Estela corta (dos fantasmas hacia atrás en la trayectoria)
     for (const [lag, alpha] of [[0.1, 0.28], [0.2, 0.14]] as const) {
