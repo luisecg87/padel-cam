@@ -268,7 +268,9 @@ export class ChallengeMode {
       this.ball.active = false;
       this.phase = 'done';
       this.updateHud(`❌ ${reason}`);
-      window.setTimeout(() => this.finish(), 900);
+      window.setTimeout(() => {
+        if (this.running) this.finish(); // si ya salió al menú, no saltar encima
+      }, 900);
       return;
     }
     this.resolve(`❌ ${reason}`);
